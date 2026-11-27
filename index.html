@@ -1127,11 +1127,13 @@
           <div class="slider-item" data-title="에뛰드 하우스 리브랜딩 광고 영상" data-pdf="에뛰드하우스기획서.pdf" data-video="에뛰드하우스_수정본.mp4">
             <img src="에뛰드.png" alt="Project 01 썸네일" />
           </div>
-          <div class="slider-item" data-title="아이엠스타 예고편" data-pdf="아이엠스타_스토리보드(수정) .pdf" data-video="아이엠스타.mp4">
+          <div class="slider-item" data-title="아이엠스타 예고편" data-pdf="아이엠스타_스토리보드(수정).pdf" data-video="아이엠스타.mp4">
             <img src="아이엠스타.png" alt="Project 02 썸네일" />
           </div>
-          <div class="slider-item"></div>
-          <div class="slider-item"></div>
+          <div class="slider-item"  data-title="Meta Quets 3/3S" data-pdf="MetaQuest_기획안.pdf" data-video="메타.mp4">
+            <img src="메타.png" alt="Project 03 썸네일" />
+          </div>
+          
 
           <!-- 무한 루프 연결을 위한 복제 아이템 -->
           <div class="slider-item" data-title="에뛰드 하우스 리브랜딩 광고 영상" data-pdf="에뛰드하우스기획서.pdf" data-video="에뛰드하우스_수정본.mp4">
@@ -1140,8 +1142,10 @@
           <div class="slider-item" data-title="아이엠스타 예고편" data-pdf="아이엠스타_스토리보드(수정) .pdf" data-video="아이엠스타.mp4">
             <img src="아이엠스타.png" alt="Project 02 썸네일" />
           </div>
-          <div class="slider-item"></div>
-          <div class="slider-item"></div>
+          <div class="slider-item"  data-title="Meta Quets 3/3S" data-pdf="MetaQuest_기획안.pdf" data-video="메타.mp4">
+            <img src="메타.png" alt="Project 03 썸네일" />
+          </div>
+          
         </div>
       </div>
     </section>
@@ -1172,8 +1176,8 @@
             
             <!-- 3번 프로젝트 (준비중) -->
             <li class="project-item" data-index="2">
-              <span class="item-title">3. Project 03</span>
-              <button type="button" class="btn-storyboard" data-storyboard="">스토리보드</button>
+              <span class="item-title">3. Meta Quest 3/3S</span>
+              <button type="button" class="btn-storyboard" data-storyboard="MetaQuest_기획안.pdf">스토리보드</button>
             </li>
             
             <!-- 4번 프로젝트 (준비중) -->
@@ -1374,6 +1378,8 @@
       }
     }
 
+    let isFullViewerOpen = false; // 전체화면 뷰어 열림 상태 추적
+
     function syncBgmPlayback() {
       if (!bgMusic) return;
 
@@ -1384,14 +1390,14 @@
         return;
       }
 
-      // 2) 사용자가 켰으나 현재 2페이지(인덱스 1)에 진입한 경우 -> 영상 소리를 위해 일시정지
-      if (currentIndex === 1) {
+      // 2) 영상을 전체화면으로 확대한 경우 -> 영상 오디오를 위해 일시정지 (버튼은 켜짐 상태 유지)
+      if (isFullViewerOpen) {
         bgMusic.pause();
         renderBgmButton(true);
         return;
       }
 
-      // 3) 그 외 1, 3, 4페이지 -> 배경음악 재생
+      // 3) 그 외 모든 페이지(2페이지 포함) -> 배경음악 재생
       bgMusic.volume = 0.2;
       bgMusic.play().then(() => {
         renderBgmButton(true);
@@ -1573,10 +1579,12 @@
         tools: ["Photoshop", "Premiere Pro", "Google Flow", "Gemini", "After Effect", "Viggle AI"]
       },
       {
-        title: "3. Project 03",
-        caption: "Project 03 상세 설명",
-        video: "",
-        storyboard: ""
+        title: "3. Meta Quest 3/3S",
+        captionTitle: "3. Meta Quest 3/3S",
+        captionDesc: "Meta Quest 3/3s의 뛰어난 기능을 극적으로 표현해 긴 여운을 남기는 스토리형 광고입니다. 짧은 러닝타임동안 공포라는 장르를 보여주기위해 편집을 통한 여러 연출들과 반전 스토리를 담았습니다.",
+        video: "메타.mp4",
+        storyboard: "MetaQuest_기획안.pdf",
+        tools: ["Photoshop", "Premiere Pro", "Higgsfield", "Google Flow", "Gemini", "After Effect"]
       },
       {
         title: "4. Project 04",
@@ -1706,7 +1714,7 @@
     document.querySelectorAll('.slider-item').forEach((item, idx) => {
       item.addEventListener('click', (e) => {
         e.stopPropagation();
-        const projectIdx = idx % 2; // 에뛰드(0), 아이엠스타(1) 매핑
+        const projectIdx = idx % portfolioData.length; // 에뛰드(0), 아이엠스타(1) 매핑
         playProject(projectIdx);
         moveToSection(1);
       });
@@ -1715,22 +1723,33 @@
     // 초기 화살표 상태 설정 (0번 에뛰드 영상이므로 왼쪽 숨김)
     updateArrowVisibility();
 
-    /* ==================================================
+   /* ==================================================
        5. 전체화면 뷰어 (메인 비디오 확대 & 스토리보드 PDF)
        ================================================== */
-    if (mainViewTrigger && fullViewer && viewerBox) {
+       if (mainViewTrigger && fullViewer && viewerBox) {
       mainViewTrigger.addEventListener('click', () => {
         const currentSrc = showcaseVideo.currentSrc || showcaseVideo.src || showcaseVideo.querySelector('source')?.src;
         if (!currentSrc) return;
 
         viewerBox.innerHTML = `
-          <video id="popupVideoPlayer" src="${currentSrc}" controls autoplay playsinline style="max-width: 100%; max-height: 100%; border-radius: 12px;"></video>
+          <video id="popupVideoPlayer" src="${currentSrc}" controls playsinline style="max-width: 100%; max-height: 100%; border-radius: 12px;"></video>
         `;
         
         if (showcaseVideo) showcaseVideo.pause();
-        if (bgMusic) bgMusic.pause(); // 전체화면 팝업이 뜨면 BGM 일시정지
+        
+        // 👇 영상 확대 시 BGM 일시정지 상태 기록
+        isFullViewerOpen = true;
+        syncBgmPlayback();
 
         fullViewer.style.display = 'flex';
+
+        // 👇 음소거 해제 및 명시적 재생 호출 (소리 출력 보장)
+        const popupVideo = document.getElementById('popupVideoPlayer');
+        if (popupVideo) {
+          popupVideo.muted = false;
+          popupVideo.volume = 1.0;
+          popupVideo.play().catch(err => console.warn("팝업 영상 재생:", err));
+        }
       });
     }
 
@@ -1764,22 +1783,24 @@
         }
 
         if (showcaseVideo) showcaseVideo.pause();
-        if (bgMusic) bgMusic.pause();
+        // 스토리보드는 소리가 없으므로 BGM을 끄지 않고 그대로 유지
         fullViewer.style.display = 'flex';
       });
     });
 
     // 공용 팝업 닫기 함수
-    function closeFullViewer() {
+   // 공용 팝업 닫기 함수
+   function closeFullViewer() {
       if (!fullViewer) return;
       fullViewer.style.display = 'none';
       if (viewerBox) viewerBox.innerHTML = '';
 
-      // 2페이지에 머물러 있다면 쇼케이스 영상 재개, 다른 페이지면 BGM 재개
+      isFullViewerOpen = false; // 👈 뷰어 닫힘 상태로 변경
+      syncBgmPlayback();        // 👈 페이지 상관없이 BGM 상태 복구 (2페이지에서도 재개)
+
+      // 2페이지에 머물러 있다면 쇼케이스 미리보기 영상도 다시 재생
       if (currentIndex === 1 && showcaseVideo) {
         showcaseVideo.play().catch(() => {});
-      } else {
-        syncBgmPlayback();
       }
     }
 
